@@ -1,87 +1,582 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sign In | RUSHÉ</title>
-<meta name="description" content="Sign in or create your RUSHÉ account.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/responsive.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | RUSHÉ</title>
+    <meta name="description" content="Sign in to your RUSHÉ account">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Manrope:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+
+    <style>
+        :root{
+            --ru-black:#0a0a0a;
+            --ru-panel:#111110;
+            --ru-line:rgba(244,241,234,0.10);
+            --ru-cream:#f4f1ea;
+            --ru-muted:#8f8b81;
+            --ru-gold:#c9a24b;
+            --ru-gold-soft:#e3c988;
+            --font-serif:'Cormorant Garamond', serif;
+            --font-sans:'Manrope', sans-serif;
+        }
+
+        *{box-sizing:border-box;}
+
+        html,body{
+            margin:0;
+            background:var(--ru-black);
+            color:var(--ru-cream);
+            font-family:var(--font-sans);
+            overflow-x:hidden;
+        }
+
+        body{
+            min-height:100vh;
+            position:relative;
+        }
+
+        /* ambient grain + vignette */
+        body::before{
+            content:'';
+            position:fixed;
+            inset:0;
+            background:
+                radial-gradient(ellipse 60% 50% at 18% 20%, rgba(201,162,75,0.07), transparent 60%),
+                radial-gradient(ellipse 50% 60% at 100% 100%, rgba(201,162,75,0.05), transparent 60%);
+            pointer-events:none;
+            z-index:0;
+        }
+
+        .noise{
+            position:fixed;
+            inset:0;
+            opacity:0.035;
+            pointer-events:none;
+            z-index:0;
+            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        .back-home{
+            position:fixed;
+            top:2rem;
+            left:2rem;
+            display:inline-flex;
+            align-items:center;
+            gap:0.6rem;
+            color:var(--ru-muted);
+            font-size:0.72rem;
+            text-transform:uppercase;
+            letter-spacing:0.14em;
+            text-decoration:none;
+            z-index:20;
+            transition:color .3s ease, transform .3s ease;
+        }
+        .back-home svg{ transition:transform .3s ease; }
+        .back-home:hover{ color:var(--ru-gold-soft); }
+        .back-home:hover svg{ transform:translateX(-4px); }
+
+        /* ===== Split layout ===== */
+        .auth-shell{
+            min-height:100vh;
+            display:grid;
+            grid-template-columns:1.05fr 1fr;
+            position:relative;
+            z-index:1;
+        }
+
+        /* Left: editorial brand panel */
+        .brand-panel{
+            position:relative;
+            display:flex;
+            flex-direction:column;
+            justify-content:space-between;
+            padding:4rem 4.5rem;
+            background:
+                linear-gradient(180deg, rgba(10,10,10,0.55) 0%, rgba(10,10,10,0.85) 70%, var(--ru-black) 100%),
+                url('https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1400&q=60');
+            background-size:cover;
+            background-position:center;
+            border-right:1px solid var(--ru-line);
+            overflow:hidden;
+        }
+
+        .brand-panel::after{
+            content:'';
+            position:absolute;
+            inset:0;
+            background:linear-gradient(115deg, transparent 40%, rgba(201,162,75,0.08) 50%, transparent 60%);
+            mix-blend-mode:screen;
+            pointer-events:none;
+        }
+
+        .brand-eyebrow{
+            font-size:0.68rem;
+            text-transform:uppercase;
+            letter-spacing:0.32em;
+            color:var(--ru-gold-soft);
+            opacity:0.85;
+        }
+
+        .brand-word{
+            font-family:var(--font-serif);
+            font-weight:300;
+            font-size:clamp(3.4rem, 6vw, 5.2rem);
+            line-height:0.95;
+            letter-spacing:0.01em;
+            margin:1.1rem 0 0.6rem;
+            color:var(--ru-cream);
+        }
+
+        .brand-word em{
+            font-style:italic;
+            color:var(--ru-gold-soft);
+        }
+
+        .brand-tagline{
+            font-family:var(--font-serif);
+            font-style:italic;
+            font-size:1.35rem;
+            color:var(--ru-muted);
+            max-width:26ch;
+            line-height:1.4;
+        }
+
+        .brand-rule{
+            width:64px;
+            height:1px;
+            background:linear-gradient(90deg, var(--ru-gold), transparent);
+            margin:1.6rem 0;
+        }
+
+        .brand-foot{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            font-size:0.7rem;
+            letter-spacing:0.12em;
+            text-transform:uppercase;
+            color:var(--ru-muted);
+        }
+
+        .brand-foot span{ opacity:0.75; }
+
+        /* Right: form panel */
+        .form-panel{
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:3rem;
+            position:relative;
+        }
+
+        .auth-card{
+            width:100%;
+            max-width:420px;
+            position:relative;
+            animation:cardIn 0.9s cubic-bezier(.19,1,.22,1) both;
+        }
+
+        @keyframes cardIn{
+            from{ opacity:0; transform:translateY(22px); }
+            to{ opacity:1; transform:translateY(0); }
+        }
+
+        .card-eyebrow{
+            font-size:0.68rem;
+            letter-spacing:0.28em;
+            text-transform:uppercase;
+            color:var(--ru-gold-soft);
+            margin-bottom:0.85rem;
+        }
+
+        .card-title{
+            font-family:var(--font-serif);
+            font-weight:400;
+            font-size:2.6rem;
+            letter-spacing:0.01em;
+            margin:0 0 0.4rem;
+        }
+
+        .card-sub{
+            color:var(--ru-muted);
+            font-size:0.92rem;
+            margin-bottom:2.6rem;
+        }
+
+        .auth-form{
+            display:flex;
+            flex-direction:column;
+            gap:1.6rem;
+        }
+
+        .form-group{
+            position:relative;
+            text-align:left;
+        }
+
+        .form-label{
+            display:block;
+            font-size:0.68rem;
+            font-weight:600;
+            color:var(--ru-muted);
+            text-transform:uppercase;
+            letter-spacing:0.14em;
+            margin-bottom:0.65rem;
+            transition:color .25s ease;
+        }
+
+        .form-group:focus-within .form-label{
+            color:var(--ru-gold-soft);
+        }
+
+        .form-input{
+            width:100%;
+            padding:0.85rem 0.1rem;
+            background:transparent;
+            border:none;
+            border-bottom:1px solid var(--ru-line);
+            color:var(--ru-cream);
+            font-family:var(--font-sans);
+            font-size:1.02rem;
+            outline:none;
+            transition:border-color .3s ease;
+        }
+
+        .form-input::placeholder{ color:#4d4a44; }
+
+        .field-underline{
+            position:absolute;
+            left:0;
+            bottom:0;
+            width:0;
+            height:1px;
+            background:linear-gradient(90deg, var(--ru-gold), var(--ru-gold-soft));
+            transition:width .4s cubic-bezier(.19,1,.22,1);
+        }
+
+        .form-group:focus-within .field-underline{ width:100%; }
+
+        .form-input.error{
+            border-color:#e07a6a;
+            animation:shake 0.45s ease-in-out;
+        }
+
+        @keyframes shake{
+            0%,100%{ transform:translateX(0); }
+            20%,60%{ transform:translateX(-5px); }
+            40%,80%{ transform:translateX(5px); }
+        }
+
+        .error-message{
+            color:#e07a6a;
+            font-size:0.78rem;
+            margin-top:0.5rem;
+            min-height:0;
+            opacity:0;
+            transform:translateY(-6px);
+            transition:all .25s ease;
+        }
+
+        .error-message:not(:empty){
+            opacity:1;
+            transform:translateY(0);
+        }
+
+        /* buttons */
+        .auth-button{
+            width:100%;
+            margin-top:0.6rem;
+            padding:1rem 1.4rem;
+            background:var(--ru-cream);
+            color:var(--ru-black);
+            border:1px solid var(--ru-cream);
+            font-family:var(--font-sans);
+            font-size:0.78rem;
+            font-weight:700;
+            text-transform:uppercase;
+            letter-spacing:0.18em;
+            cursor:pointer;
+            position:relative;
+            overflow:hidden;
+            transition:background .35s ease, color .35s ease, transform .25s ease, box-shadow .35s ease;
+        }
+
+        .auth-button span{
+            position:relative;
+            display:inline-flex;
+            align-items:center;
+            gap:0.5rem;
+        }
+
+        .auth-button::before{
+            content:'';
+            position:absolute;
+            inset:0;
+            background:linear-gradient(90deg, var(--ru-gold), var(--ru-gold-soft));
+            transform:translateX(-101%);
+            transition:transform .45s cubic-bezier(.19,1,.22,1);
+            z-index:0;
+        }
+
+        .auth-button:hover{
+            border-color:var(--ru-gold);
+            box-shadow:0 12px 28px -12px rgba(201,162,75,0.45);
+            transform:translateY(-2px);
+        }
+
+        .auth-button:hover::before{ transform:translateX(0); }
+
+        .auth-button span{ z-index:1; }
+
+        .auth-button:active{ transform:translateY(0); }
+
+        .auth-divider{
+            display:flex;
+            align-items:center;
+            gap:1rem;
+            margin:0.4rem 0;
+            color:var(--ru-muted);
+            font-size:0.68rem;
+            letter-spacing:0.2em;
+            text-transform:uppercase;
+        }
+
+        .auth-divider::before,
+        .auth-divider::after{
+            content:'';
+            flex:1;
+            height:1px;
+            background:var(--ru-line);
+        }
+
+        .google-signin-btn{
+            width:100%;
+            padding:0.95rem;
+            background:transparent;
+            border:1px solid var(--ru-line);
+            color:var(--ru-cream);
+            font-family:var(--font-sans);
+            font-size:0.78rem;
+            font-weight:600;
+            text-transform:uppercase;
+            letter-spacing:0.1em;
+            cursor:pointer;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:0.75rem;
+            transition:border-color .3s ease, background .3s ease, transform .25s ease;
+        }
+
+        .google-signin-btn:hover{
+            border-color:var(--ru-gold);
+            background:rgba(201,162,75,0.06);
+            transform:translateY(-2px);
+        }
+
+        .auth-links{
+            margin-top:2.2rem;
+            padding-top:1.8rem;
+            border-top:1px solid var(--ru-line);
+            text-align:center;
+        }
+
+        .auth-links p{
+            margin:0.5rem 0;
+            font-size:0.86rem;
+            color:var(--ru-muted);
+        }
+
+        .auth-link{
+            color:var(--ru-gold-soft);
+            text-decoration:none;
+            border-bottom:1px solid rgba(227,201,136,0.35);
+            transition:border-color .25s ease, color .25s ease;
+        }
+
+        .auth-link:hover{
+            color:var(--ru-cream);
+            border-color:var(--ru-cream);
+        }
+
+        .loading{ opacity:0.6; pointer-events:none; }
+
+        .loading .auth-button span::after{
+            content:'';
+            width:14px;
+            height:14px;
+            border:2px solid rgba(10,10,10,0.25);
+            border-top:2px solid var(--ru-black);
+            border-radius:50%;
+            animation:spin 0.8s linear infinite;
+        }
+
+        @keyframes spin{ to{ transform:rotate(360deg); } }
+
+        /* Toast container passthrough (styles come from css/style.css, keep positioning safety) */
+        .toast-container{ z-index:9999; }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 980px){
+            .auth-shell{ grid-template-columns:1fr; }
+            .brand-panel{
+                min-height:38vh;
+                padding:3rem 2rem;
+                border-right:none;
+                border-bottom:1px solid var(--ru-line);
+            }
+            .brand-word{ font-size:clamp(2.6rem, 10vw, 3.4rem); }
+            .brand-tagline{ font-size:1.1rem; }
+            .form-panel{ padding:2.5rem 1.5rem 4rem; }
+        }
+
+        @media (max-width: 480px){
+            .back-home{ top:1.2rem; left:1.2rem; font-size:0.68rem; }
+            .card-title{ font-size:2.1rem; }
+            .brand-panel{ padding:2.4rem 1.5rem; min-height:32vh; }
+        }
+
+        @media (prefers-reduced-motion: reduce){
+            *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
+        }
+    </style>
 </head>
 <body>
+    <div class="noise"></div>
 
-<div id="site-header-mount"></div>
+    <a href="index.html" class="back-home">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+        Back to RUSHÉ
+    </a>
 
-<main id="main">
-  <div class="auth-wrap">
-    <div class="eyebrow center" style="display:block; margin-bottom:14px">Welcome To RUSHÉ</div>
-    <h1 class="display-sm center" style="margin-bottom:36px">Your World Of Fragrance</h1>
+    <div class="auth-shell">
 
-    <div class="auth-tabs">
-      <button class="auth-tab is-active" data-tab="login">Sign In</button>
-      <button class="auth-tab" data-tab="register">Create Account</button>
+        <!-- Left editorial brand panel -->
+        <aside class="brand-panel">
+            <div>
+                <div class="brand-eyebrow">Members Only</div>
+                <h1 class="brand-word">RUSH<em>É</em></h1>
+                <div class="brand-rule"></div>
+                <p class="brand-tagline">The Art of Attraction, cultivated with intention.</p>
+            </div>
+            <div class="brand-foot">
+                <span>Est. Access</span>
+                <span>Private Circle</span>
+            </div>
+        </aside>
+
+        <!-- Right form panel -->
+        <main class="form-panel">
+            <div class="auth-card">
+
+                <!-- Login Form -->
+                <div id="login-form" class="auth-form-wrapper">
+                    <div class="card-eyebrow">Welcome Back</div>
+                    <h2 class="card-title">Sign In</h2>
+                    <p class="card-sub">Enter your details to access your account.</p>
+
+                    <div class="auth-form">
+                        <div class="form-group">
+                            <label class="form-label" for="email">Email</label>
+                            <input type="email" id="email" class="form-input" required autocomplete="email" placeholder="you@example.com">
+                            <div class="field-underline"></div>
+                            <div class="error-message" id="email-error"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="password">Password</label>
+                            <input type="password" id="password" class="form-input" required autocomplete="current-password" placeholder="••••••••">
+                            <div class="field-underline"></div>
+                            <div class="error-message" id="password-error"></div>
+                        </div>
+
+                        <button type="button" class="auth-button" id="sign-in-btn">
+                            <span id="signin-text">Sign In</span>
+                        </button>
+
+                        <div class="auth-divider">Or</div>
+
+                        <button type="button" class="google-signin-btn" id="google-signin-btn">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                            </svg>
+                            Continue with Google
+                        </button>
+                    </div>
+
+                    <div class="auth-links">
+                        <p id="toggle-form">
+                            Don't have an account?
+                            <a href="#" class="auth-link" id="show-register">Create one</a>
+                        </p>
+                        <p>
+                            <a href="#" class="auth-link" id="forgot-password">Forgot your password?</a>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Register Form (Hidden by default) -->
+                <div id="register-form" class="auth-form-wrapper" style="display: none;">
+                    <div class="card-eyebrow">Join Us</div>
+                    <h2 class="card-title">Create Account</h2>
+                    <p class="card-sub">Begin your journey with RUSHÉ.</p>
+
+                    <div class="auth-form">
+                        <div class="form-group">
+                            <label class="form-label" for="reg-name">Full Name</label>
+                            <input type="text" id="reg-name" class="form-input" required autocomplete="name" placeholder="Your name">
+                            <div class="field-underline"></div>
+                            <div class="error-message" id="name-error"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="reg-email">Email</label>
+                            <input type="email" id="reg-email" class="form-input" required autocomplete="email" placeholder="you@example.com">
+                            <div class="field-underline"></div>
+                            <div class="error-message" id="reg-email-error"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="reg-password">Password</label>
+                            <input type="password" id="reg-password" class="form-input" required autocomplete="new-password" placeholder="••••••••">
+                            <div class="field-underline"></div>
+                            <div class="error-message" id="reg-password-error"></div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="confirm-password">Confirm Password</label>
+                            <input type="password" id="confirm-password" class="form-input" required autocomplete="new-password" placeholder="••••••••">
+                            <div class="field-underline"></div>
+                            <div class="error-message" id="confirm-password-error"></div>
+                        </div>
+
+                        <button type="button" class="auth-button" id="register-btn">
+                            <span id="register-text">Create Account</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </main>
     </div>
 
-    <form id="login-form" data-panel="login">
-      <div class="field"><label for="l-email">Email</label><input id="l-email" type="email" required></div>
-      <div class="field"><label for="l-pass">Password</label><input id="l-pass" type="password" required></div>
-      <button class="btn btn-primary btn-block" type="submit">Sign In</button>
-    </form>
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
 
-    <form id="register-form" data-panel="register" style="display:none">
-      <div class="field"><label for="r-name">Name</label><input id="r-name" required></div>
-      <div class="field"><label for="r-email">Email</label><input id="r-email" type="email" required></div>
-      <div class="field"><label for="r-pass">Password</label><input id="r-pass" type="password" required></div>
-      <div class="field"><label for="r-pass2">Confirm Password</label><input id="r-pass2" type="password" required></div>
-      <button class="btn btn-primary btn-block" type="submit">Create Account</button>
-    </form>
-  </div>
-</main>
-
-<div id="site-footer-mount"></div>
-<div id="cart-drawer-mount"></div>
-<div id="search-overlay-mount"></div>
-
-<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-<script src="js/products.js"></script>
-<script src="js/app.js"></script>
-<script src="js/cart.js"></script>
-<script src="js/search.js"></script>
-<script src="js/animations.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const tabs = document.querySelectorAll('.auth-tab');
-  tabs.forEach(t => t.addEventListener('click', () => {
-    tabs.forEach(x => x.classList.remove('is-active'));
-    t.classList.add('is-active');
-    document.querySelectorAll('[data-panel]').forEach(p => p.style.display = p.dataset.panel === t.dataset.tab ? 'block' : 'none');
-  }));
-
-  document.getElementById('login-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const email = document.getElementById('l-email').value;
-    if (!email) return;
-    RUSHE.set(RUSHE.keys.user, { name: email.split('@')[0], email });
-    toast('Welcome back');
-    location.href = 'account.html';
-  });
-
-  document.getElementById('register-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const name = document.getElementById('r-name').value;
-    const email = document.getElementById('r-email').value;
-    const pass = document.getElementById('r-pass').value;
-    const pass2 = document.getElementById('r-pass2').value;
-    if (pass !== pass2) { toast('Passwords do not match'); return; }
-    RUSHE.set(RUSHE.keys.user, { name, email });
-    toast('Account created');
-    location.href = 'account.html';
-  });
-});
-</script>
+    <!-- Auth Script -->
+    <script src="js/auth.js"></script>
 </body>
 </html>

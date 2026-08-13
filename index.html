@@ -10,11 +10,93 @@
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/responsive.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Swiper/11.0.5/swiper-bundle.min.css">
+
+<style>
+.auth-guard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: var(--bg-primary);
+  text-align: center;
+  padding: 2rem;
+}
+
+.auth-guard-content {
+  max-width: 500px;
+}
+
+.auth-guard h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 300;
+  margin-bottom: 1rem;
+  color: var(--text-primary);
+  letter-spacing: 0.02em;
+}
+
+.auth-guard .tagline {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-style: italic;
+  color: var(--text-muted);
+  margin-bottom: 2rem;
+}
+
+.auth-guard p {
+  color: var(--text-muted);
+  margin-bottom: 2rem;
+  line-height: 1.6;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  border-top-color: var(--accent-gold);
+  animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+#main-content {
+  opacity: 0;
+  transition: opacity 0.5s ease-in-out;
+}
+
+#main-content.loaded {
+  opacity: 1;
+}
+</style>
 </head>
 <body>
+
+<!-- Auth Guard - Shown when not authenticated -->
+<div id="auth-guard" class="auth-guard">
+  <div class="auth-guard-content">
+    <h1>RUSHÉ</h1>
+    <p class="tagline">The Art of Attraction.</p>
+    <p>Please sign in to discover our curated world of exceptional fragrances.</p>
+    <div id="auth-loading" style="margin: 2rem 0;">
+      <div class="loading-spinner"></div>
+      <p style="margin-top: 1rem; font-size: 0.875rem;">Checking authentication...</p>
+    </div>
+    <div id="auth-actions" style="display: none;">
+      <a href="login.html" class="btn btn-primary">Sign In</a>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content - Hidden until authenticated -->
+<div id="main-content" style="display: none;">
 
 <div id="site-header-mount"></div>
 
@@ -113,22 +195,113 @@
 <script src="js/search.js"></script>
 <script src="js/animations.js"></script>
 <script>
-  document.addEventListener('DOMContentLoaded', () => {
+// Auth guard logic - local session check
+document.addEventListener('DOMContentLoaded', () => {
+  const authGuard   = document.getElementById('auth-guard');
+  const mainContent = document.getElementById('main-content');
+  const authLoading = document.getElementById('auth-loading');
+  const authActions = document.getElementById('auth-actions');
+
+  authLoading.style.display = 'none';
+
+  const user = localStorage.getItem('rushe_user');
+
+  if (user) {
+    authGuard.style.display    = 'none';
+    mainContent.style.display  = 'block';
+    loadMainContent();
+    // Re-run chrome injection now that the mounts are in the DOM
+    if (typeof injectChrome === 'function') injectChrome();
+    if (typeof initHeaderScroll === 'function') initHeaderScroll();
+    if (typeof initMobileMenu === 'function') initMobileMenu();
+    if (typeof updateBagCount === 'function') updateBagCount();
+    setTimeout(() => mainContent.classList.add('loaded'), 100);
+  } else {
+    authActions.style.display = 'block';
+  }
+  
+  function loadMainContent() {
+    mainContent.innerHTML = `
+      <div id="site-header-mount"></div>
+
+      <main id="main">
+        <section class="hero">
+          <div class="hero-media">
+            <img src="https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=1800&q=80" alt="RUSHÉ signature fragrance bottle in dramatic lighting">
+          </div>
+          <div class="hero-content">
+            <span class="eyebrow hero-eyebrow">Luxury Fragrance House</span>
+            <h1 class="hero-title">RUSHÉ</h1>
+            <p class="hero-tagline">The Art of Attraction.</p>
+            <p class="hero-sub text-muted">Discover a curated world of exceptional fragrances.</p>
+            <div class="hero-actions">
+              <a href="collection.html" class="btn btn-primary">Explore Collection</a>
+              <a href="finder.html" class="btn btn-ghost">Find Your Scent</a>
+            </div>
+          </div>
+          <div class="scroll-indicator" aria-hidden="true"><span>Scroll</span><div class="line"></div></div>
+        </section>
+
+        <div class="marquee" aria-hidden="true">
+          <div class="marquee-track">
+            <span>THE WORLD OF FRAGRANCE <em>·</em> THE ART OF ATTRACTION <em>·</em> RUSHÉ <em>·</em></span>
+            <span>THE WORLD OF FRAGRANCE <em>·</em> THE ART OF ATTRACTION <em>·</em> RUSHÉ <em>·</em></span>
+          </div>
+        </div>
+
+        <section class="editorial-split">
+          <div class="editorial-text">
+            <span class="eyebrow">The Philosophy</span>
+            <h2 class="display-lg">A FRAGRANCE<br>BECOMES A<br>MEMORY.</h2>
+            <p class="lede">Every RUSHÉ discovery begins with a story — a note, a place, a person. We gather the rarest expressions from the world's most distinguished houses so that yours can be found.</p>
+            <a href="about.html" class="btn btn-ghost" style="margin-top:30px; align-self:flex-start">Our Philosophy</a>
+          </div>
+          <div class="editorial-media">
+            <img src="https://images.unsplash.com/photo-1723391962154-8a2b6299bc09?q=80&w=464&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Fragrance bottle detail on dark surface">
+          </div>
+        </section>
+
+        <section class="section" style="padding-top:0">
+          <div class="wrap">
+            <div class="section-head">
+              <div>
+                <span class="eyebrow">Editor's Selection</span>
+                <h2 class="display-md" style="margin-top:14px">New To The House</h2>
+              </div>
+              <a href="collection.html" class="btn btn-ghost">View All</a>
+            </div>
+            <div class="card-grid" id="new-products"></div>
+          </div>
+        </section>
+
+        <section class="section" style="background:var(--bg-secondary); border-top:1px solid var(--line); border-bottom:1px solid var(--line)">
+          <div class="wrap center">
+            <span class="eyebrow">Not Sure Where To Begin?</span>
+            <h2 class="display-md" style="margin:18px auto 24px; max-width:20ch">Let Us Find Your Signature Scent</h2>
+            <p class="lede" style="margin:0 auto 34px">Answer three questions and discover the fragrance made for you.</p>
+            <a href="finder.html" class="btn btn-primary">Start The Quiz</a>
+          </div>
+        </section>
+      </main>
+
+      <div id="site-footer-mount"></div>
+      <div id="cart-drawer-mount"></div>
+      <div id="search-overlay-mount"></div>
+    `;
+    
+    // Initialize main content functionality
     const signature = PRODUCTS.slice(0, 8);
-    document.getElementById('signature-products').innerHTML =
-      signature.map(p => `<div class="swiper-slide">${productCardHTML(p)}</div>`).join('');
-    bindProductCardEvents(document.getElementById('signature-products'));
+    // document.getElementById('signature-products').innerHTML =
+    //   signature.map(p => `<div class="swiper-slide">${productCardHTML(p)}</div>`).join('');
+    // bindProductCardEvents(document.getElementById('signature-products'));
 
     document.getElementById('new-products').innerHTML =
       PRODUCTS.slice(8, 12).map(productCardHTML).join('');
     bindProductCardEvents(document.getElementById('new-products'));
 
-    new Swiper('.signature-swiper', {
-      slidesPerView: 'auto', spaceBetween: 24,
-      navigation: { nextEl: '.signature-next', prevEl: '.signature-prev' },
-      keyboard: { enabled: true }
-    });
-  });
+    // Initialize any other components that were in the original script
+  }
+});
 </script>
 </body>
 </html>

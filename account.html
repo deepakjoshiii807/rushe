@@ -9,6 +9,170 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/responsive.css">
+<style>
+/* ── Profile card ───────────────────────────────────────────────────── */
+.profile-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 2.8rem;
+  align-items: start;
+  max-width: 680px;
+}
+
+.profile-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1e1d1a 0%, #2a2925 100%);
+  border: 1px solid rgba(201,162,75,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.profile-avatar::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid rgba(201,162,75,0.12);
+}
+
+.profile-avatar-initials {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2rem;
+  font-weight: 400;
+  color: #c9a24b;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.profile-main {
+  min-width: 0;
+}
+
+.profile-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.9rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--text-primary, #f4f1ea);
+  margin: 0 0 0.2rem;
+  line-height: 1.1;
+}
+
+.profile-email-line {
+  font-size: 0.82rem;
+  color: var(--text-muted, #8f8b81);
+  margin: 0 0 1.6rem;
+  letter-spacing: 0.02em;
+}
+
+.profile-rule {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(201,162,75,0.35), transparent);
+  margin: 1.6rem 0;
+  grid-column: 1 / -1;
+}
+
+.profile-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: rgba(244,241,234,0.07);
+  border: 1px solid rgba(244,241,234,0.07);
+  margin-bottom: 2rem;
+}
+
+.profile-field {
+  background: #0e0e0d;
+  padding: 1.1rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.profile-field-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted, #8f8b81);
+}
+
+.profile-field-value {
+  font-size: 0.92rem;
+  color: var(--text-primary, #f4f1ea);
+  font-family: 'Manrope', sans-serif;
+}
+
+.profile-field-value.editable {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(244,241,234,0.15);
+  color: var(--text-primary, #f4f1ea);
+  font-family: 'Manrope', sans-serif;
+  font-size: 0.92rem;
+  padding: 0.1rem 0;
+  width: 100%;
+  outline: none;
+  transition: border-color .25s;
+}
+
+.profile-field-value.editable:not([disabled]) {
+  border-color: #c9a24b;
+}
+
+.profile-field-value.editable:focus {
+  border-color: #e3c988;
+}
+
+.profile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #c9a24b;
+  background: rgba(201,162,75,0.1);
+  border: 1px solid rgba(201,162,75,0.25);
+  padding: 0.25rem 0.65rem;
+  width: fit-content;
+}
+
+.profile-badge::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #c9a24b;
+}
+
+.profile-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .profile-card { grid-template-columns: 1fr; gap: 1.4rem; }
+  .profile-fields { grid-template-columns: 1fr; }
+  .profile-rule { grid-column: 1; }
+  .profile-actions { grid-column: 1; }
+}
+</style>
+
+<!-- Firebase SDK - Auth only -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 </head>
 <body>
 
@@ -61,45 +225,225 @@
 <script src="js/animations.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const tabs = document.querySelectorAll('[data-account-tab]');
-  function activate(name) {
-    tabs.forEach(t => t.classList.toggle('is-active', t.dataset.accountTab === name));
-    document.querySelectorAll('.account-panel').forEach(p => p.classList.toggle('is-active', p.id === 'panel-' + name));
+  // Local session check — no Firebase
+  const rawUser = localStorage.getItem('rushe_user');
+  if (!rawUser) {
+    sessionStorage.setItem('rushe_redirect_after_login', window.location.href);
+    window.location.href = 'login.html';
+    return;
   }
-  tabs.forEach(t => t.addEventListener('click', e => { e.preventDefault(); activate(t.dataset.accountTab); history.replaceState(null, '', '#' + t.dataset.accountTab); }));
-  activate((location.hash || '#profile').slice(1));
 
-  const user = RUSHE.get(RUSHE.keys.user, null);
-  document.getElementById('profile-content').innerHTML = user
-    ? `<div class="field"><label>Name</label><input value="${user.name}" disabled></div>
-       <div class="field"><label>Email</label><input value="${user.email}" disabled></div>
-       <button class="btn btn-ghost" id="sign-out">Sign Out</button>`
-    : `<p class="text-muted" style="margin-bottom:22px">Sign in to view your profile and order history.</p><a href="login.html" class="btn btn-primary">Sign In</a>`;
-  document.getElementById('sign-out')?.addEventListener('click', () => { localStorage.removeItem(RUSHE.keys.user); location.reload(); });
+  const user = JSON.parse(rawUser);
+  initializeAccount(user);
 
-  const orders = RUSHE.get(RUSHE.keys.orders, []);
-  document.getElementById('orders-content').innerHTML = orders.length
-    ? orders.map(o => `
-      <div class="order-card">
-        <div class="order-card-head"><span>${o.id}</span><span>${new Date(o.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span></div>
-        ${o.items.map(i => `<div class="mini-line" style="margin-bottom:12px"><img src="${i.image}" style="width:48px;height:60px;object-fit:cover" alt=""><div><div style="font-size:13px">${i.brand} — ${i.name}</div><div style="font-size:11px;color:var(--text-muted)">${i.size} × ${i.qty}</div></div><div style="margin-left:auto;font-size:13px">${RUSHE.formatPrice(i.price*i.qty)}</div></div>`).join('')}
-        <div class="cart-row total"><span>Total</span><span>${RUSHE.formatPrice(o.total)}</span></div>
-      </div>`).join('')
-    : `<div class="empty-state" style="padding:40px 0"><p class="text-muted">No orders yet.</p><a href="collection.html" class="btn btn-ghost">Explore the Collection</a></div>`;
+  function initializeAccount(user) {
+    const tabs = document.querySelectorAll('[data-account-tab]');
+    function activate(name) {
+      tabs.forEach(t => t.classList.toggle('is-active', t.dataset.accountTab === name));
+      document.querySelectorAll('.account-panel').forEach(p => p.classList.toggle('is-active', p.id === 'panel-' + name));
+    }
+    tabs.forEach(t => t.addEventListener('click', e => { e.preventDefault(); activate(t.dataset.accountTab); history.replaceState(null, '', '#' + t.dataset.accountTab); }));
+    activate((location.hash || '#profile').slice(1));
 
-  const wishlist = RUSHE.get(RUSHE.keys.wishlist, []);
-  const wishProducts = wishlist.map(id => RUSHE.product(id)).filter(Boolean);
-  document.getElementById('wishlist-content').innerHTML = wishProducts.length
-    ? wishProducts.map(productCardHTML).join('')
-    : `<div class="empty-state" style="padding:40px 0; grid-column:1/-1"><p class="text-muted">Your wishlist is empty.</p><a href="collection.html" class="btn btn-ghost">Explore the Collection</a></div>`;
-  bindProductCardEvents(document.getElementById('wishlist-content'));
+    // Load profile
+    loadProfile(user);
+    
+    // Load orders
+    loadOrders(user);
 
-  const recent = RUSHE.get(RUSHE.keys.recent, []);
-  const recentProducts = recent.map(id => RUSHE.product(id)).filter(Boolean);
-  document.getElementById('recent-content').innerHTML = recentProducts.length
-    ? recentProducts.map(productCardHTML).join('')
-    : `<div class="empty-state" style="padding:40px 0; grid-column:1/-1"><p class="text-muted">You haven't viewed any fragrances yet.</p><a href="collection.html" class="btn btn-ghost">Explore the Collection</a></div>`;
-  bindProductCardEvents(document.getElementById('recent-content'));
+    // Load wishlist and recent views (still from localStorage for now)
+    const wishlist = RUSHE.get(RUSHE.keys.wishlist, []);
+    const wishProducts = wishlist.map(id => RUSHE.product(id)).filter(Boolean);
+    document.getElementById('wishlist-content').innerHTML = wishProducts.length
+      ? wishProducts.map(productCardHTML).join('')
+      : `<div class="empty-state" style="padding:40px 0; grid-column:1/-1"><p class="text-muted">Your wishlist is empty.</p><a href="collection.html" class="btn btn-ghost">Explore the Collection</a></div>`;
+    bindProductCardEvents(document.getElementById('wishlist-content'));
+
+    const recent = RUSHE.get(RUSHE.keys.recent, []);
+    const recentProducts = recent.map(id => RUSHE.product(id)).filter(Boolean);
+    document.getElementById('recent-content').innerHTML = recentProducts.length
+      ? recentProducts.map(productCardHTML).join('')
+      : `<div class="empty-state" style="padding:40px 0; grid-column:1/-1"><p class="text-muted">You haven't viewed any fragrances yet.</p><a href="collection.html" class="btn btn-ghost">Explore the Collection</a></div>`;
+    bindProductCardEvents(document.getElementById('recent-content'));
+  }
+
+  async function loadProfile(user) {
+    try {
+      const userData = user;
+
+      // Build initials from displayName or email
+      const name = user.displayName || user.email || '';
+      const initials = name
+        .split(/[\s@]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(w => w[0].toUpperCase())
+        .join('');
+
+      const memberSince = user.createdAt
+        ? new Date(user.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+        : 'Recently joined';
+
+      document.getElementById('profile-content').innerHTML = `
+        <div class="profile-card">
+
+          <div class="profile-avatar">
+            <span class="profile-avatar-initials">${initials}</span>
+          </div>
+
+          <div class="profile-main">
+            <h3 class="profile-name">${user.displayName || 'Member'}</h3>
+            <p class="profile-email-line">${user.email}</p>
+            <div class="profile-badge">
+              ${userData.role === 'admin' ? 'Administrator' : 'Member'}
+            </div>
+          </div>
+
+          <div class="profile-rule"></div>
+
+          <div class="profile-fields">
+            <div class="profile-field">
+              <span class="profile-field-label">Display Name</span>
+              <input class="profile-field-value editable" id="display-name" type="text" value="${user.displayName || ''}" disabled>
+            </div>
+            <div class="profile-field">
+              <span class="profile-field-label">Email Address</span>
+              <span class="profile-field-value">${user.email}</span>
+            </div>
+            <div class="profile-field">
+              <span class="profile-field-label">Member Since</span>
+              <span class="profile-field-value">${memberSince}</span>
+            </div>
+            <div class="profile-field">
+              <span class="profile-field-label">Account Type</span>
+              <span class="profile-field-value">${userData.role === 'admin' ? 'Administrator' : 'Customer'}</span>
+            </div>
+          </div>
+
+          <div class="profile-actions">
+            <button class="btn btn-outline" id="edit-profile">Edit Profile</button>
+            ${userData.role === 'admin' ? '<a href="admin.html" class="btn btn-primary">Admin Dashboard</a>' : ''}
+            <button class="btn btn-ghost" id="sign-out">Sign Out</button>
+          </div>
+
+        </div>
+      `;
+
+      // Sign out
+      document.getElementById('sign-out').addEventListener('click', () => {
+        localStorage.removeItem('rushe_user');
+        toast('Signed out successfully');
+        setTimeout(() => { window.location.href = 'login.html'; }, 800);
+      });
+
+      // Edit / Save profile name
+      document.getElementById('edit-profile').addEventListener('click', () => {
+        const input = document.getElementById('display-name');
+        const btn   = document.getElementById('edit-profile');
+        if (input.disabled) {
+          input.disabled = false;
+          input.focus();
+          btn.textContent = 'Save Changes';
+        } else {
+          updateDisplayName(user, input.value.trim());
+        }
+      });
+
+    } catch (error) {
+      console.error('Error loading profile:', error);
+      document.getElementById('profile-content').innerHTML =
+        `<p class="text-muted">Error loading profile. Please refresh the page.</p>`;
+    }
+  }
+
+  async function updateDisplayName(user, newName) {
+    if (!newName) {
+      toast('Display name cannot be empty');
+      return;
+    }
+    
+    try {
+      // Update localStorage session
+      user.displayName = newName;
+      localStorage.setItem('rushe_user', JSON.stringify(user));
+
+      // Also update the users list so login still works
+      const users = JSON.parse(localStorage.getItem('rushe_users') || '[]');
+      const idx = users.findIndex(u => u.email === user.email);
+      if (idx !== -1) { users[idx].name = newName; localStorage.setItem('rushe_users', JSON.stringify(users)); }
+      
+      document.getElementById('display-name').disabled = true;
+      document.getElementById('edit-profile').textContent = 'Edit Profile';
+      toast('Profile updated successfully');
+      
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      toast('Error updating profile. Please try again.');
+    }
+  }
+
+  async function loadOrders(user) {
+    try {
+      // Get orders from localStorage only
+      const localOrders = RUSHE.get(RUSHE.keys.orders, []);
+      
+      document.getElementById('orders-content').innerHTML = localOrders.length
+        ? localOrders.map(o => `
+          <div class="order-card">
+            <div class="order-card-head">
+              <span>${o.id}</span>
+              <span>${new Date(o.date || o.createdAt).toLocaleDateString()}</span>
+              <span class="order-status">${o.status || 'Processing'}</span>
+            </div>
+            ${o.items.map(i => `
+              <div class="mini-line" style="margin-bottom:12px">
+                <img src="${i.image}" style="width:48px;height:60px;object-fit:cover" alt="">
+                <div>
+                  <div style="font-size:13px">${i.brand} — ${i.name}</div>
+                  <div style="font-size:11px;color:var(--text-muted)">${i.size} × ${i.qty}</div>
+                </div>
+                <div style="margin-left:auto;font-size:13px">${RUSHE.formatPrice(i.price*i.qty)}</div>
+              </div>
+            `).join('')}
+            <div class="cart-row total"><span>Total</span><span>${RUSHE.formatPrice(o.total)}</span></div>
+            ${o.razorpayPaymentId ? `<div class="payment-info"><small>Payment ID: ${o.razorpayPaymentId}</small></div>` : ''}
+          </div>
+        `).join('')
+        : `<div class="empty-state" style="padding:40px 0">
+            <p class="text-muted">No orders yet.</p>
+            <a href="collection.html" class="btn btn-ghost">Explore the Collection</a>
+          </div>`;
+          
+    } catch (error) {
+      console.error('Error loading orders:', error);
+      document.getElementById('orders-content').innerHTML = `
+        <div class="empty-state" style="padding:40px 0">
+          <p class="text-muted">Error loading orders. Please refresh the page.</p>
+        </div>`;
+    }
+  }
+
+  // Toast function
+  function toast(message) {
+    let container = document.querySelector('.toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.className = 'toast-container';
+      document.body.appendChild(container);
+    }
+    
+    const toastEl = document.createElement('div');
+    toastEl.className = 'toast';
+    toastEl.textContent = message;
+    container.appendChild(toastEl);
+    
+    requestAnimationFrame(() => toastEl.classList.add('show'));
+    
+    setTimeout(() => {
+      toastEl.classList.remove('show');
+      setTimeout(() => toastEl.remove(), 300);
+    }, 3000);
+  }
 });
 </script>
 </body>
