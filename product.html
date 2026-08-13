@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="page-title">Fragrance | RUSHÉ</title>
+<meta name="description" id="page-desc" content="Discover this fragrance at RUSHÉ.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Swiper/11.0.5/swiper-bundle.min.css">
+</head>
+<body>
+
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <div class="wrap" id="product-root"></div>
+
+  <section class="wrap section" style="padding-top:0">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">You May Also Like</span>
+        <h2 class="display-sm" style="margin-top:12px">Related Fragrances</h2>
+      </div>
+    </div>
+    <div class="card-grid" id="related-products"></div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+<div id="cart-drawer-mount"></div>
+<div id="search-overlay-mount"></div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="js/products.js"></script>
+<script src="js/razorpay-config.js"></script>
+<script src="js/app.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/search.js"></script>
+<script src="js/animations.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const id = Number(new URLSearchParams(location.search).get('id')) || PRODUCTS[0].id;
+  const p = RUSHE.product(id);
+  if (!p) { document.getElementById('product-root').innerHTML = '<div class="empty-state"><p>Fragrance not found.</p><a href="collection.html" class="btn btn-ghost">Back to Collection</a></div>'; return; }
+
+  document.getElementById('page-title').textContent = `${p.brand} ${p.name} | RUSHÉ`;
+  document.getElementById('page-desc').setAttribute('content', p.description);
+  recordRecentlyViewed(p.id);
+
+  let selectedSize = p.size[0];
+  let qty = 1;
+  let activeImg = 0;
+  const wishlist = RUSHE.get(RUSHE.keys.wishlist, []);
+
+  function render() {
+    document.getElementById('product-root').innerHTML = `
+      <div class="product-detail">
+        <div>
+          <div class="pd-gallery-main"><img src="${p.gallery[activeImg]}" alt="${p.brand} ${p.name}" id="pd-main-img"></div>
+          <div class="pd-thumbs">
+            ${p.gallery.map((g,i) => `<button class="pd-thumb ${i===activeImg?'is-active':''}" data-thumb="${i}" aria-label="View image ${i+1}"><img src="${g}" alt=""></button>`).join('')}
+          </div>
+        </div>
+        <div class="pd-info">
+          <div class="pd-brand">${p.brand}</div>
+          <h1 class="pd-name">${p.name}</h1>
+          <div class="pd-cat">${p.category}</div>
+          <div class="pd-stars"><span>${RUSHE.starString(p.rating)}</span><span class="text-muted">${p.rating} (${p.reviews} reviews)</span></div>
+          <div class="pd-price">${RUSHE.formatPrice(p.price)}</div>
+          <p class="pd-desc">${p.description}</p>
+
+          <div class="pd-option-label">Size</div>
+          <div class="pd-sizes">
+            ${p.size.map(s => `<button class="pd-size-btn ${s===selectedSize?'is-active':''}" data-size="${s}">${s}</button>`).join('')}
+          </div>
+
+          <div class="pd-option-label">Quantity</div>
+          <div class="pd-qty-row">
+            <div class="qty-control">
+              <button id="pd-qty-dec" aria-label="Decrease quantity">−</button>
+              <span id="pd-qty">${qty}</span>
+              <button id="pd-qty-inc" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+
+          <div class="pd-actions">
+            <button class="btn btn-primary" id="pd-add">Add to Bag</button>
+            <button class="btn btn-ghost" id="pd-buy">Buy Now</button>
+            <button class="icon-btn wishlist-toggle is-active-wrap ${wishlist.includes(p.id)?'is-active':''}" id="pd-wishlist" style="border:1px solid var(--line-strong)" aria-label="Toggle wishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="notes-pyramid reveal">
+        <div class="notes-col"><h4>Top Notes</h4><p>${p.topNotes.join(' · ')}</p></div>
+        <div class="notes-col"><h4>Heart Notes</h4><p>${p.heartNotes.join(' · ')}</p></div>
+        <div class="notes-col"><h4>Base Notes</h4><p>${p.baseNotes.join(' · ')}</p></div>
+      </div>
+
+      <div class="spec-grid reveal">
+        <div class="spec-item"><div class="k">Longevity</div><div class="v">${p.longevity}</div></div>
+        <div class="spec-item"><div class="k">Sillage</div><div class="v">${p.sillage}</div></div>
+        <div class="spec-item"><div class="k">Season</div><div class="v">${p.season}</div></div>
+        <div class="spec-item"><div class="k">Occasion</div><div class="v">${p.occasion}</div></div>
+      </div>
+    `;
+
+    document.querySelectorAll('[data-thumb]').forEach(b => b.addEventListener('click', () => { activeImg = Number(b.dataset.thumb); render(); }));
+    document.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => { selectedSize = b.dataset.size; render(); }));
+    document.getElementById('pd-qty-inc').addEventListener('click', () => { qty++; document.getElementById('pd-qty').textContent = qty; });
+    document.getElementById('pd-qty-dec').addEventListener('click', () => { qty = Math.max(1, qty - 1); document.getElementById('pd-qty').textContent = qty; });
+    document.getElementById('pd-add').addEventListener('click', () => addToCart(p.id, selectedSize, qty));
+    document.getElementById('pd-buy').addEventListener('click', () => { 
+      // Quick buy with Razorpay
+      const orderData = {
+        id: 'RUSHE-' + Math.floor(100000 + Math.random() * 900000),
+        date: new Date().toISOString(),
+        items: [{ 
+          id: p.id, 
+          size: selectedSize, 
+          qty: qty, 
+          brand: p.brand, 
+          name: p.name, 
+          price: p.price, 
+          image: p.image 
+        }],
+        subtotal: p.price * qty,
+        shipping: 1710, // Standard shipping
+        total: (p.price * qty) + 1710,
+        paymentMethod: 'card'
+      };
+      
+      RAZORPAY_CONFIG.initPayment(
+        orderData,
+        orderData.total,
+        function(response) {
+          // Payment successful
+          orderData.razorpayPaymentId = response.razorpay_payment_id;
+          orderData.paymentStatus = 'completed';
+          
+          const orders = RUSHE.get(RUSHE.keys.orders, []);
+          orders.unshift(orderData);
+          RUSHE.set(RUSHE.keys.orders, orders);
+          sessionStorage.setItem('rushe_last_order', orderData.id);
+          
+          toast('Order placed successfully!');
+          setTimeout(() => {
+            location.href = 'order-confirmation.html';
+          }, 1000);
+        },
+        function(response) {
+          // Payment failed
+          toast('Payment failed: ' + response.error.description);
+        }
+      );
+    });
+    document.getElementById('pd-wishlist').addEventListener('click', (e) => { toggleWishlist(p.id); e.currentTarget.classList.toggle('is-active'); });
+  }
+  render();
+
+  const related = PRODUCTS.filter(x => x.id !== p.id && (x.brand === p.brand || x.family === p.family)).slice(0, 4);
+  const fallback = PRODUCTS.filter(x => x.id !== p.id).slice(0, 4);
+  const relatedList = related.length ? related : fallback;
+  document.getElementById('related-products').innerHTML = relatedList.map(productCardHTML).join('');
+  bindProductCardEvents(document.getElementById('related-products'));
+});
+</script>
+</body>
+</html>

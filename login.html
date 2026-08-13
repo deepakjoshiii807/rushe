@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In | RUSHÉ</title>
+<meta name="description" content="Sign in or create your RUSHÉ account.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <div class="auth-wrap">
+    <div class="eyebrow center" style="display:block; margin-bottom:14px">Welcome To RUSHÉ</div>
+    <h1 class="display-sm center" style="margin-bottom:36px">Your World Of Fragrance</h1>
+
+    <div class="auth-tabs">
+      <button class="auth-tab is-active" data-tab="login">Sign In</button>
+      <button class="auth-tab" data-tab="register">Create Account</button>
+    </div>
+
+    <form id="login-form" data-panel="login">
+      <div class="field"><label for="l-email">Email</label><input id="l-email" type="email" required></div>
+      <div class="field"><label for="l-pass">Password</label><input id="l-pass" type="password" required></div>
+      <button class="btn btn-primary btn-block" type="submit">Sign In</button>
+    </form>
+
+    <form id="register-form" data-panel="register" style="display:none">
+      <div class="field"><label for="r-name">Name</label><input id="r-name" required></div>
+      <div class="field"><label for="r-email">Email</label><input id="r-email" type="email" required></div>
+      <div class="field"><label for="r-pass">Password</label><input id="r-pass" type="password" required></div>
+      <div class="field"><label for="r-pass2">Confirm Password</label><input id="r-pass2" type="password" required></div>
+      <button class="btn btn-primary btn-block" type="submit">Create Account</button>
+    </form>
+  </div>
+</main>
+
+<div id="site-footer-mount"></div>
+<div id="cart-drawer-mount"></div>
+<div id="search-overlay-mount"></div>
+
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/search.js"></script>
+<script src="js/animations.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const tabs = document.querySelectorAll('.auth-tab');
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.remove('is-active'));
+    t.classList.add('is-active');
+    document.querySelectorAll('[data-panel]').forEach(p => p.style.display = p.dataset.panel === t.dataset.tab ? 'block' : 'none');
+  }));
+
+  document.getElementById('login-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const email = document.getElementById('l-email').value;
+    if (!email) return;
+    RUSHE.set(RUSHE.keys.user, { name: email.split('@')[0], email });
+    toast('Welcome back');
+    location.href = 'account.html';
+  });
+
+  document.getElementById('register-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('r-name').value;
+    const email = document.getElementById('r-email').value;
+    const pass = document.getElementById('r-pass').value;
+    const pass2 = document.getElementById('r-pass2').value;
+    if (pass !== pass2) { toast('Passwords do not match'); return; }
+    RUSHE.set(RUSHE.keys.user, { name, email });
+    toast('Account created');
+    location.href = 'account.html';
+  });
+});
+</script>
+</body>
+</html>

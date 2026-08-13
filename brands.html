@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brands | RUSHÉ</title>
+<meta name="description" content="Browse the distinguished perfume houses featured at RUSHÉ.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+<style>
+  .brand-list { border-top: 1px solid var(--line); }
+  .brand-row {
+    display: flex; align-items: center; justify-content: space-between; padding: 30px 0;
+    border-bottom: 1px solid var(--line); transition: padding-left var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  }
+  .brand-row:hover { padding-left: 16px; color: var(--gold); }
+  .brand-row .name { font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 3rem); }
+  .brand-row .count { font-size: 12px; color: var(--text-muted); letter-spacing: .08em; text-transform: uppercase; }
+  .brand-row:hover .count { color: var(--gold); }
+</style>
+</head>
+<body>
+
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="breadcrumb reveal-in"><a href="index.html">Home</a> / Brands</span>
+      <h1 class="display-lg reveal-in">The Houses We Curate</h1>
+      <p class="lede reveal-in" style="margin-top:16px">Every fragrance in the RUSHÉ collection is drawn from a house with its own singular point of view.</p>
+    </div>
+  </section>
+
+  <section class="wrap section" style="padding-top:20px">
+    <div class="brand-list" id="brand-list"></div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+<div id="cart-drawer-mount"></div>
+<div id="search-overlay-mount"></div>
+
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/search.js"></script>
+<script src="js/animations.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const list = document.getElementById('brand-list');
+  list.innerHTML = BRANDS.map(b => {
+    const count = PRODUCTS.filter(p => p.brand === b).length;
+    return `<a class="brand-row reveal" href="collection.html?brand=${encodeURIComponent(b)}">
+      <span class="name">${b}</span>
+      <span class="count">${count} Fragrance${count === 1 ? '' : 's'} →</span>
+    </a>`;
+  }).join('');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout | RUSHÉ</title>
+<meta name="description" content="Complete your RUSHÉ order.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+<style>
+  .checkout-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 60px; padding: 150px 0 100px; align-items: start; }
+  .checkout-section { padding: 34px 0; border-bottom: 1px solid var(--line); }
+  .checkout-section:first-child { padding-top: 0; }
+  .checkout-section h3 { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); margin-bottom: 24px; }
+  .order-summary { border: 1px solid var(--line); padding: 30px; position: sticky; top: 120px; }
+  .mini-line { display: flex; gap: 14px; margin-bottom: 18px; }
+  .mini-line img { width: 56px; height: 70px; object-fit: cover; background: var(--surface); }
+  .mini-line .name { font-size: 13px; }
+  .mini-line .meta { font-size: 11.5px; color: var(--text-muted); }
+  .mini-line .price { margin-left: auto; font-size: 13px; }
+  @media (max-width: 980px) { .checkout-layout { grid-template-columns: 1fr; padding-top: 120px; } .order-summary { position: static; } }
+</style>
+</head>
+<body>
+
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <div class="wrap" id="checkout-root">
+    <div class="checkout-layout">
+      <form id="checkout-form" novalidate>
+        <span class="breadcrumb"><a href="index.html">Home</a> / <a href="cart.html">Bag</a> / Checkout</span>
+        <h1 class="display-md" style="margin:14px 0 10px">Checkout</h1>
+
+        <div class="checkout-section">
+          <h3>Information</h3>
+          <div class="field"><label for="c-name">Full Name</label><input id="c-name" required></div>
+          <div class="field-row">
+            <div class="field"><label for="c-email">Email</label><input id="c-email" type="email" required></div>
+            <div class="field"><label for="c-phone">Phone</label><input id="c-phone" type="tel" required></div>
+          </div>
+        </div>
+
+        <div class="checkout-section">
+          <h3>Shipping</h3>
+          <div class="field"><label for="c-address">Address</label><input id="c-address" required></div>
+          <div class="field-row">
+            <div class="field"><label for="c-city">City</label><input id="c-city" required></div>
+            <div class="field"><label for="c-state">State</label><input id="c-state" required></div>
+          </div>
+          <div class="field" style="max-width:220px"><label for="c-postal">Postal Code</label><input id="c-postal" required></div>
+        </div>
+
+        <div class="checkout-section">
+          <h3>Delivery</h3>
+          <div class="radio-cards">
+            <label class="radio-card is-selected"><input type="radio" name="delivery" value="standard" checked>
+              <div class="title">Standard</div><div class="sub">5–7 business days · ₹1,710</div></label>
+            <label class="radio-card"><input type="radio" name="delivery" value="express">
+              <div class="title">Express</div><div class="sub">1–2 business days · ₹3,610</div></label>
+          </div>
+        </div>
+
+        <div class="checkout-section" style="border-bottom:none">
+          <h3>Payment</h3>
+          <p class="text-muted" style="font-size:11.5px; margin-bottom:20px">Secure payment powered by Razorpay. This uses test mode for demonstration.</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="place-order">Pay with Razorpay</button>
+      </form>
+
+      <aside class="order-summary" id="checkout-summary"></aside>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer-mount"></div>
+<div id="cart-drawer-mount"></div>
+<div id="search-overlay-mount"></div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="js/products.js"></script>
+<script src="js/razorpay-config.js"></script>
+<script src="js/app.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/search.js"></script>
+<script src="js/animations.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const cart = getCart();
+  const summaryEl = document.getElementById('checkout-summary');
+  const form = document.getElementById('checkout-form');
+
+  if (cart.length === 0) {
+    document.getElementById('checkout-root').innerHTML = `<div class="empty-state">
+      <p class="serif display-sm">Your bag is empty</p>
+      <p class="text-muted">Add a fragrance before checking out.</p>
+      <a href="collection.html" class="btn btn-primary">Explore the Collection</a>
+    </div>`;
+    return;
+  }
+
+  document.querySelectorAll('input[name="delivery"]').forEach(r => r.addEventListener('change', () => {
+    document.querySelectorAll('input[name="delivery"]').forEach(o => o.closest('.radio-card').classList.toggle('is-selected', o.checked));
+    renderSummary();
+  }));
+
+  function deliveryFee() { return document.querySelector('input[name="delivery"]:checked').value === 'express' ? 3610 : 1710; }
+
+  function renderSummary() {
+    const t = cartTotals(cart, null);
+    const shipping = deliveryFee();
+    const total = t.subtotal + shipping;
+    summaryEl.innerHTML = `
+      <h3 class="serif" style="margin-bottom:22px">Order Summary</h3>
+      ${cart.map(l => { const p = RUSHE.product(l.id); return `
+        <div class="mini-line">
+          <img src="${p.image}" alt="${p.name}">
+          <div><div class="name">${p.brand} — ${p.name}</div><div class="meta">${l.size} × ${l.qty}</div></div>
+          <div class="price">${RUSHE.formatPrice(p.price * l.qty)}</div>
+        </div>`; }).join('')}
+      <div class="divider" style="margin:18px 0"></div>
+      <div class="cart-row"><span>Subtotal</span><span>${RUSHE.formatPrice(t.subtotal)}</span></div>
+      <div class="cart-row"><span>Shipping</span><span>${RUSHE.formatPrice(shipping)}</span></div>
+      <div class="cart-row total"><span>Total</span><span>${RUSHE.formatPrice(total)}</span></div>
+    `;
+  }
+  renderSummary();
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const required = [['c-name','Full name'],['c-email','Email'],['c-phone','Phone'],['c-address','Address'],['c-city','City'],['c-state','State'],['c-postal','Postal code']];
+    let valid = true;
+    required.forEach(([id]) => {
+      const field = document.getElementById(id);
+      const wrap = field.closest('.field');
+      const bad = !field.value.trim() || (field.type === 'email' && !/^\S+@\S+\.\S+$/.test(field.value));
+      wrap.classList.toggle('has-error', bad);
+      if (!wrap.querySelector('.field-error')) wrap.insertAdjacentHTML('beforeend', `<div class="field-error">This field is required.</div>`);
+      if (bad) valid = false;
+    });
+    if (!valid) { toast('Please complete the required fields'); return; }
+
+    const t = cartTotals(cart, null);
+    const shipping = deliveryFee();
+    const totalAmount = t.subtotal + shipping;
+    
+    const orderData = {
+      id: 'RUSHE-' + Math.floor(100000 + Math.random() * 900000),
+      date: new Date().toISOString(),
+      items: cart.map(l => ({ id: l.id, size: l.size, qty: l.qty, brand: RUSHE.product(l.id).brand, name: RUSHE.product(l.id).name, price: RUSHE.product(l.id).price, image: RUSHE.product(l.id).image })),
+      subtotal: t.subtotal, shipping, total: totalAmount,
+      name: document.getElementById('c-name').value,
+      email: document.getElementById('c-email').value,
+      phone: document.getElementById('c-phone').value,
+      delivery: document.querySelector('input[name="delivery"]:checked').value,
+      paymentMethod: 'razorpay'
+    };
+
+    // Directly open Razorpay payment
+    initRazorpayPayment(orderData, totalAmount);
+  });
+
+  function initRazorpayPayment(orderData, amount) {
+    RAZORPAY_CONFIG.initPayment(
+      orderData,
+      amount,
+      function(response) {
+        // Payment successful
+        orderData.razorpayPaymentId = response.razorpay_payment_id;
+        orderData.razorpayOrderId = response.razorpay_order_id;
+        orderData.razorpaySignature = response.razorpay_signature;
+        orderData.paymentStatus = 'completed';
+        completeOrder(orderData);
+      },
+      function(response) {
+        // Payment failed
+        toast('Payment failed: ' + response.error.description);
+      }
+    );
+  }
+
+  function completeOrder(orderData) {
+    const orders = RUSHE.get(RUSHE.keys.orders, []);
+    orders.unshift(orderData);
+    RUSHE.set(RUSHE.keys.orders, orders);
+    RUSHE.set(RUSHE.keys.cart, []);
+    sessionStorage.setItem('rushe_last_order', orderData.id);
+    
+    toast('Order placed successfully!');
+    setTimeout(() => {
+      location.href = 'order-confirmation.html';
+    }, 1000);
+  }
+});
+</script>
+</body>
+</html>

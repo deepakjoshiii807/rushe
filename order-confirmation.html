@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order Confirmed | RUSHÉ</title>
+<meta name="description" content="Your RUSHÉ fragrance journey begins.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <div class="confirm-wrap" id="confirm-root"></div>
+</main>
+
+<div id="site-footer-mount"></div>
+<div id="cart-drawer-mount"></div>
+<div id="search-overlay-mount"></div>
+
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/search.js"></script>
+<script src="js/animations.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const orders = RUSHE.get(RUSHE.keys.orders, []);
+  const lastId = sessionStorage.getItem('rushe_last_order');
+  const order = orders.find(o => o.id === lastId) || orders[0];
+  const root = document.getElementById('confirm-root');
+
+  if (!order) {
+    root.innerHTML = `<div class="empty-state"><p class="serif display-sm">No recent order found</p><a href="collection.html" class="btn btn-primary">Explore the Collection</a></div>`;
+    return;
+  }
+
+  const eta = new Date(Date.now() + (order.delivery === 'express' ? 2 : 6) * 86400000);
+  root.innerHTML = `
+    <div class="confirm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 6L9 17l-5-5"/></svg></div>
+    <span class="eyebrow">Order Confirmed</span>
+    <h1 class="display-md" style="margin:16px 0">Your fragrance journey begins.</h1>
+    <p class="text-muted">Order <strong style="color:var(--gold)">${order.id}</strong></p>
+    <div class="confirm-summary">
+      ${order.items.map(i => `
+        <div class="mini-line" style="margin-bottom:16px">
+          <img src="${i.image}" alt="${i.name}" style="width:56px;height:70px;object-fit:cover">
+          <div><div style="font-size:13px">${i.brand} — ${i.name}</div><div style="font-size:11.5px;color:var(--text-muted)">${i.size} × ${i.qty}</div></div>
+          <div style="margin-left:auto;font-size:13px">${RUSHE.formatPrice(i.price * i.qty)}</div>
+        </div>`).join('')}
+      <div class="divider" style="margin:16px 0"></div>
+      <div class="cart-row"><span>Subtotal</span><span>${RUSHE.formatPrice(order.subtotal)}</span></div>
+      <div class="cart-row"><span>Shipping</span><span>${RUSHE.formatPrice(order.shipping)}</span></div>
+      <div class="cart-row total"><span>Total</span><span>${RUSHE.formatPrice(order.total)}</span></div>
+      <p class="text-muted" style="margin-top:16px;font-size:12.5px">Estimated delivery: ${eta.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+    </div>
+    <a href="collection.html" class="btn btn-primary">Continue Shopping</a>
+  `;
+});
+</script>
+</body>
+</html>

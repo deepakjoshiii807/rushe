@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Collection | RUSHÉ</title>
+<meta name="description" content="Explore the world's most distinguished fragrances, curated by RUSHÉ.">
+<meta property="og:title" content="The Collection | RUSHÉ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <section class="page-hero">
+    <div class="wrap">
+      <span class="breadcrumb reveal-in"><a href="index.html">Home</a> / Collection</span>
+      <h1 class="display-lg reveal-in">The Collection</h1>
+      <p class="lede reveal-in" style="margin-top:16px">Explore the world's most distinguished fragrances.</p>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="filter-bar">
+      <div class="filter-group">
+        <select class="filter-select" id="filter-brand" aria-label="Filter by brand"><option value="">Brand</option></select>
+        <select class="filter-select" id="filter-family" aria-label="Filter by fragrance family"><option value="">Fragrance Family</option></select>
+        <select class="filter-select" id="filter-gender" aria-label="Filter by gender">
+          <option value="">Gender</option>
+          <option value="Men">Men</option>
+          <option value="Women">Women</option>
+          <option value="Unisex">Unisex</option>
+        </select>
+        <select class="filter-select" id="filter-price" aria-label="Filter by price">
+          <option value="">Price</option>
+          <option value="0-14250">Under ₹14,250</option>
+          <option value="14250-28500">₹14,250 – ₹28,500</option>
+          <option value="28500-9999999">₹28,500+</option>
+        </select>
+        <select class="filter-select" id="filter-rating" aria-label="Filter by rating">
+          <option value="">Rating</option>
+          <option value="4.8">4.8 &amp; up</option>
+          <option value="4.5">4.5 &amp; up</option>
+        </select>
+        <button class="btn btn-ghost" id="filter-clear" style="padding:11px 20px">Clear</button>
+      </div>
+      <select class="filter-select" id="sort-select" aria-label="Sort products">
+        <option value="featured">Sort: Featured</option>
+        <option value="newest">Newest</option>
+        <option value="price-asc">Price: Low to High</option>
+        <option value="price-desc">Price: High to Low</option>
+        <option value="rating">Highest Rated</option>
+      </select>
+    </div>
+    <p class="result-count" id="result-count" style="margin-top:18px"></p>
+    <div class="collection-grid" id="collection-grid"></div>
+  </section>
+</main>
+
+<div id="site-footer-mount"></div>
+<div id="cart-drawer-mount"></div>
+<div id="search-overlay-mount"></div>
+
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/search.js"></script>
+<script src="js/animations.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const brandSel = document.getElementById('filter-brand');
+  const familySel = document.getElementById('filter-family');
+  BRANDS.forEach(b => brandSel.insertAdjacentHTML('beforeend', `<option value="${b}">${b}</option>`));
+  FAMILIES.forEach(f => familySel.insertAdjacentHTML('beforeend', `<option value="${f}">${f}</option>`));
+
+  const params = new URLSearchParams(location.search);
+  if (params.get('brand')) brandSel.value = params.get('brand');
+
+  const grid = document.getElementById('collection-grid');
+  const countEl = document.getElementById('result-count');
+  const controls = ['filter-brand','filter-family','filter-gender','filter-price','filter-rating','sort-select'].map(id => document.getElementById(id));
+
+  function apply() {
+    let list = [...PRODUCTS];
+    const brand = brandSel.value, family = familySel.value, gender = document.getElementById('filter-gender').value;
+    const price = document.getElementById('filter-price').value, rating = document.getElementById('filter-rating').value;
+    const sort = document.getElementById('sort-select').value;
+
+    if (brand) list = list.filter(p => p.brand === brand);
+    if (family) list = list.filter(p => p.family === family);
+    if (gender) list = list.filter(p => p.gender === gender);
+    if (price) { const [min,max] = price.split('-').map(Number); list = list.filter(p => p.price >= min && p.price <= max); }
+    if (rating) list = list.filter(p => p.rating >= Number(rating));
+
+    if (sort === 'newest') list = list.slice().reverse();
+    if (sort === 'price-asc') list.sort((a,b) => a.price - b.price);
+    if (sort === 'price-desc') list.sort((a,b) => b.price - a.price);
+    if (sort === 'rating') list.sort((a,b) => b.rating - a.rating);
+
+    countEl.textContent = `${list.length} fragrance${list.length === 1 ? '' : 's'}`;
+    grid.innerHTML = list.length
+      ? list.map(productCardHTML).join('')
+      : `<div class="no-results"><p class="serif display-sm" style="margin-bottom:10px">No fragrances match those filters</p><p>Try clearing a filter to see more of the collection.</p></div>`;
+    bindProductCardEvents(grid);
+  }
+
+  controls.forEach(c => c.addEventListener('change', apply));
+  document.getElementById('filter-clear').addEventListener('click', () => {
+    controls.forEach(c => c.value = c.id === 'sort-select' ? 'featured' : '');
+    apply();
+  });
+  apply();
+});
+</script>
+</body>
+</html>

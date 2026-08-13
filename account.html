@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Account | RUSHÉ</title>
+<meta name="description" content="Manage your RUSHÉ profile, orders and wishlist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<div id="site-header-mount"></div>
+
+<main id="main">
+  <div class="wrap account-layout">
+    <nav class="account-nav" aria-label="Account sections">
+      <a href="#profile" data-account-tab="profile" class="is-active">Profile</a>
+      <a href="#orders" data-account-tab="orders">Orders</a>
+      <a href="#wishlist" data-account-tab="wishlist">Wishlist</a>
+      <a href="#recent" data-account-tab="recent">Recently Viewed</a>
+    </nav>
+
+    <div>
+      <section class="account-panel is-active" id="panel-profile">
+        <h2 class="display-sm" style="margin-bottom:30px">Profile</h2>
+        <div id="profile-content"></div>
+      </section>
+
+      <section class="account-panel" id="panel-orders">
+        <h2 class="display-sm" style="margin-bottom:30px">Orders</h2>
+        <div id="orders-content"></div>
+      </section>
+
+      <section class="account-panel" id="panel-wishlist">
+        <h2 class="display-sm" style="margin-bottom:30px">Wishlist</h2>
+        <div class="card-grid" id="wishlist-content"></div>
+      </section>
+
+      <section class="account-panel" id="panel-recent">
+        <h2 class="display-sm" style="margin-bottom:30px">Recently Viewed</h2>
+        <div class="card-grid" id="recent-content"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div id="site-footer-mount"></div>
+<div id="cart-drawer-mount"></div>
+<div id="search-overlay-mount"></div>
+
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/search.js"></script>
+<script src="js/animations.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const tabs = document.querySelectorAll('[data-account-tab]');
+  function activate(name) {
+    tabs.forEach(t => t.classList.toggle('is-active', t.dataset.accountTab === name));
+    document.querySelectorAll('.account-panel').forEach(p => p.classList.toggle('is-active', p.id === 'panel-' + name));
+  }
+  tabs.forEach(t => t.addEventListener('click', e => { e.preventDefault(); activate(t.dataset.accountTab); history.replaceState(null, '', '#' + t.dataset.accountTab); }));
+  activate((location.hash || '#profile').slice(1));
+
+  const user = RUSHE.get(RUSHE.keys.user, null);
+  document.getElementById('profile-content').innerHTML = user
+    ? `<div class="field"><label>Name</label><input value="${user.name}" disabled></div>
+       <div class="field"><label>Email</label><input value="${user.email}" disabled></div>
+       <button class="btn btn-ghost" id="sign-out">Sign Out</button>`
+    : `<p class="text-muted" style="margin-bottom:22px">Sign in to view your profile and order history.</p><a href="login.html" class="btn btn-primary">Sign In</a>`;
+  document.getElementById('sign-out')?.addEventListener('click', () => { localStorage.removeItem(RUSHE.keys.user); location.reload(); });
+
+  const orders = RUSHE.get(RUSHE.keys.orders, []);
+  document.getElementById('orders-content').innerHTML = orders.length
+    ? orders.map(o => `
+      <div class="order-card">
+        <div class="order-card-head"><span>${o.id}</span><span>${new Date(o.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span></div>
+        ${o.items.map(i => `<div class="mini-line" style="margin-bottom:12px"><img src="${i.image}" style="width:48px;height:60px;object-fit:cover" alt=""><div><div style="font-size:13px">${i.brand} — ${i.name}</div><div style="font-size:11px;color:var(--text-muted)">${i.size} × ${i.qty}</div></div><div style="margin-left:auto;font-size:13px">${RUSHE.formatPrice(i.price*i.qty)}</div></div>`).join('')}
+        <div class="cart-row total"><span>Total</span><span>${RUSHE.formatPrice(o.total)}</span></div>
+      </div>`).join('')
+    : `<div class="empty-state" style="padding:40px 0"><p class="text-muted">No orders yet.</p><a href="collection.html" class="btn btn-ghost">Explore the Collection</a></div>`;
+
+  const wishlist = RUSHE.get(RUSHE.keys.wishlist, []);
+  const wishProducts = wishlist.map(id => RUSHE.product(id)).filter(Boolean);
+  document.getElementById('wishlist-content').innerHTML = wishProducts.length
+    ? wishProducts.map(productCardHTML).join('')
+    : `<div class="empty-state" style="padding:40px 0; grid-column:1/-1"><p class="text-muted">Your wishlist is empty.</p><a href="collection.html" class="btn btn-ghost">Explore the Collection</a></div>`;
+  bindProductCardEvents(document.getElementById('wishlist-content'));
+
+  const recent = RUSHE.get(RUSHE.keys.recent, []);
+  const recentProducts = recent.map(id => RUSHE.product(id)).filter(Boolean);
+  document.getElementById('recent-content').innerHTML = recentProducts.length
+    ? recentProducts.map(productCardHTML).join('')
+    : `<div class="empty-state" style="padding:40px 0; grid-column:1/-1"><p class="text-muted">You haven't viewed any fragrances yet.</p><a href="collection.html" class="btn btn-ghost">Explore the Collection</a></div>`;
+  bindProductCardEvents(document.getElementById('recent-content'));
+});
+</script>
+</body>
+</html>
